@@ -39,6 +39,17 @@ func TestList(t *testing.T) {
 	})
 }
 
+func TestEventConstants(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, Event("file.uploaded"), EventFileUploaded)
+	assert.Equal(t, Event("file.stored"), EventFileStored)
+	assert.Equal(t, Event("file.deleted"), EventFileDeleted)
+	assert.Equal(t, Event("file.info_updated"), EventFileInfoUpdated)
+	assert.Equal(t, Event("file.infected"), EventFileInfected)
+	assert.Equal(t, Event("moderation.state_changed"), EventModerationStateChanged)
+}
+
 func TestCreate(t *testing.T) {
 	t.Parallel()
 
