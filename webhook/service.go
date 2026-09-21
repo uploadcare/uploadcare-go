@@ -38,6 +38,9 @@ const (
 
 	// EventFileInfected is deprecated. Use EventFileInfoUpdated instead.
 	EventFileInfected Event = "file.infected"
+
+	// EventModerationStateChanged fires when a file's moderation state changes.
+	EventModerationStateChanged Event = "moderation.state_changed"
 )
 
 func EventPtr(v Event) *Event { return &v }

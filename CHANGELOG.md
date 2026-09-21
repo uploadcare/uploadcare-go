@@ -1,3 +1,9 @@
+## 2.2.0 (September 18, 2026)
+
+FEATURES:
+
+* Add webhook event constant for `moderation.state_changed`
+
 ## 2.1.0 (August 25, 2026)
 
 FEATURES:
