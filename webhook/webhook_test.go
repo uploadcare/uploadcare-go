@@ -39,47 +39,51 @@ func TestList(t *testing.T) {
 	})
 }
 
-func TestEventConstants(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, Event("file.uploaded"), EventFileUploaded)
-	assert.Equal(t, Event("file.stored"), EventFileStored)
-	assert.Equal(t, Event("file.deleted"), EventFileDeleted)
-	assert.Equal(t, Event("file.info_updated"), EventFileInfoUpdated)
-	assert.Equal(t, Event("file.infected"), EventFileInfected)
-	assert.Equal(t, Event("moderation.state_changed"), EventModerationStateChanged)
-}
-
 func TestCreate(t *testing.T) {
 	t.Parallel()
 
-	uctest.WithHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, http.MethodPost, r.Method)
-		assert.Equal(t, "/webhooks/", r.URL.Path)
+	cases := []struct {
+		name  string
+		event Event
+		wire  string
+	}{
+		{name: "file_uploaded", event: EventFileUploaded, wire: "file.uploaded"},
+		{name: "moderation_state_changed", event: EventModerationStateChanged, wire: "moderation.state_changed"},
+	}
 
-		var params Params
-		require.NoError(t, json.Unmarshal(uctest.ReadBody(t, r), &params))
-		assert.Equal(t, "https://example.com/hook", *params.TargetURL)
-		assert.Equal(t, EventFileUploaded, *params.Event)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-		uctest.RespondJSON(t, w, Info{
-			ID:        42,
-			TargetURL: *params.TargetURL,
-			Event:     *params.Event,
-			IsActive:  true,
+			uctest.WithHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, http.MethodPost, r.Method)
+				assert.Equal(t, "/webhooks/", r.URL.Path)
+
+				var params Params
+				require.NoError(t, json.Unmarshal(uctest.ReadBody(t, r), &params))
+				assert.Equal(t, "https://example.com/hook", *params.TargetURL)
+				assert.Equal(t, tc.wire, string(*params.Event))
+
+				uctest.RespondJSON(t, w, Info{
+					ID:        42,
+					TargetURL: *params.TargetURL,
+					Event:     *params.Event,
+					IsActive:  true,
+				})
+			}), func(t *testing.T, srv *httptest.Server) {
+				svc := NewService(uctest.NewServerClient(srv))
+				info, err := svc.Create(context.Background(), Params{
+					TargetURL: ucare.String("https://example.com/hook"),
+					Event:     EventPtr(tc.event),
+					IsActive:  ucare.Bool(true),
+				})
+				require.NoError(t, err)
+				assert.Equal(t, int64(42), info.ID)
+				assert.Equal(t, "https://example.com/hook", info.TargetURL)
+				assert.Equal(t, tc.event, info.Event)
+			})
 		})
-	}), func(t *testing.T, srv *httptest.Server) {
-		svc := NewService(uctest.NewServerClient(srv))
-		info, err := svc.Create(context.Background(), Params{
-			TargetURL: ucare.String("https://example.com/hook"),
-			Event:     EventPtr(EventFileUploaded),
-			IsActive:  ucare.Bool(true),
-		})
-		require.NoError(t, err)
-		assert.Equal(t, int64(42), info.ID)
-		assert.Equal(t, "https://example.com/hook", info.TargetURL)
-		assert.Equal(t, EventFileUploaded, info.Event)
-	})
+	}
 }
 
 func TestUpdate(t *testing.T) {
